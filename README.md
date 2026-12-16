@@ -15,8 +15,19 @@
 
 DRT Copilot 是一个基于 Web 的电化学分析工具，支持 EIS 数据导入、DRT 分布计算、多峰拟合以及 AI 驱动的机理分析。通过 Docker 一键部署，开箱即用。
 
-<!-- 截图占位 - 可替换为实际截图 -->
-<!-- ![Demo](docs/demo.gif) -->
+## 界面展示
+
+<p align="center">
+  <img src="docs/images/eis-drt-result.png" alt="EIS Nyquist 阻抗图和 DRT 分布分析结果" width="100%">
+  <br>
+  <em>导入 EIS 数据后查看 Nyquist 阻抗图与 DRT 分布</em>
+</p>
+
+<p align="center">
+  <img src="docs/images/eis-peak-fit.png" alt="DRT 多峰拟合结果和拟合优度" width="100%">
+  <br>
+  <em>多峰拟合结果示例，包含峰面积与拟合优度</em>
+</p>
 
 ## 功能特性
 
