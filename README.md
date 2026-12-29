@@ -20,13 +20,13 @@ DRT Copilot 是一个集 **交互式科研工作台** 与 **全流程 AI Copilot
 <p align="center">
   <img src="docs/images/eis-drt-result.png" alt="EIS Nyquist 阻抗图和 DRT 分布分析结果" width="100%">
   <br>
-  <em>导入 EIS 数据后查看 Nyquist 阻抗图与 DRT 分布（历史版本界面参考）</em>
+  <em>导入 EIS 数据并执行体检与 GCV 求解后的 Nyquist 拟合、DRT 分布及 Copilot 工作台</em>
 </p>
 
 <p align="center">
-  <img src="docs/images/eis-peak-fit.png" alt="DRT 多峰拟合结果和拟合优度" width="100%">
+  <img src="docs/images/eis-peak-fit.png" alt="DRT 多峰拟合结果、拟合优度和 λ 稳定性" width="100%">
   <br>
-  <em>多峰拟合结果示例，包含峰面积与拟合优度</em>
+  <em>多高斯分峰拟合结果、拟合优度 R² 及 λ 稳定性审计视图</em>
 </p>
 
 ## 核心功能

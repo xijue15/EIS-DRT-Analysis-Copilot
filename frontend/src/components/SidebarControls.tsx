@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
 import {
-  Activity,
+  BarChart3,
   ChevronDown,
   ChevronRight,
-  FlaskConical,
   Play,
-  SlidersHorizontal,
-  Sparkles,
   Upload,
-  Wand2,
 } from 'lucide-react';
 import { Translations } from '../i18n/translations';
 import {
@@ -81,6 +77,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
 }) => {
   const [dragging, setDragging] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showMoreContext, setShowMoreContext] = useState(false);
   const [pasteText, setPasteText] = useState('');
 
   const handleDrop = (e: React.DragEvent) => {
@@ -90,12 +87,27 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     if (file) onUploadFile(file);
   };
 
-  const noiseText = (level: InspectionResult['noise_level']) =>
-    level === 'low' ? t.noiseLow : level === 'moderate' ? t.noiseModerate : t.noiseHigh;
+  // Show compact diagnostics bar only when there is an actionable suggestion/warning
+  const hasActionableFinding = Boolean(
+    inspection &&
+      (inspection.sign_warning ||
+        inspection.has_inductive_tail ||
+        inspection.noise_level === 'high')
+  );
+
+  const findingSummary = inspection
+    ? [
+        inspection.sign_warning ? t.signFlipSuggested : null,
+        inspection.has_inductive_tail ? t.inductiveTailLabel : null,
+        inspection.noise_level === 'high' ? `${t.noiseLabel}${t.noiseHigh}` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   return (
     <aside className="sidebar">
-      {/* Step 1: Data Acquisition & Diagnostics */}
+      {/* Step 1: Data Acquisition */}
       <section className="step-section">
         <div className="step-header">
           <h3 className="step-title">
@@ -105,11 +117,10 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
           <button
             id="btn-load-sample"
             type="button"
-            className="btn btn-xs btn-outline-accent"
+            className="link-btn"
             onClick={onLoadSample}
             disabled={busy}
           >
-            <FlaskConical size={11} />
             {t.loadSample}
           </button>
         </div>
@@ -140,7 +151,7 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
         >
-          <Upload size={16} />
+          <Upload size={15} />
           <span>{t.dropFileLabel}</span>
           <input
             id="input-file-eis"
@@ -154,12 +165,12 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
           />
         </label>
 
-        <div className="field-label" style={{ marginTop: 2 }}>
-          <span>{t.imagSignLabel}</span>
+        <div className="field-label">
+          <span style={{ color: 'var(--text-secondary)' }}>{t.imagSignLabel}</span>
           <select
             id="select-imag-sign"
             className="select mono"
-            style={{ width: 92, height: 26, padding: '2px 6px' }}
+            style={{ width: 64, height: 26, padding: '2px 6px' }}
             value={solverParams.imag_sign}
             onChange={(e) =>
               onSolverParamsChange({ ...solverParams, imag_sign: Number(e.target.value) })
@@ -170,66 +181,101 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
           </select>
         </div>
 
-        {inspection && (
-          <div className={`inspect-box ${inspection.warnings.length > 0 ? 'has-warning' : ''}`}>
-            <div className="inspect-head">
-              <span>{t.inspectTitle}</span>
-              <span className="mono" style={{ fontSize: 10, color: 'var(--text-muted)' }}>
-                {inspection.sign_warning ? t.signFlipSuggested : t.signOk}
+        {hasActionableFinding && (
+          <div className="inspect-strip">
+            <div className="inspect-strip-row">
+              <span className="inspect-strip-summary">
+                <span className="inspect-warn-dot" />
+                <span>{findingSummary}</span>
               </span>
+              <button
+                id="btn-apply-recommended"
+                type="button"
+                className="link-btn"
+                style={{ flexShrink: 0 }}
+                onClick={onApplyRecommended}
+                disabled={busy}
+              >
+                {t.applyRecommended}
+              </button>
             </div>
-            <div className="inspect-grid">
-              <div className="inspect-kv">
-                <span>{t.pointsLabel}</span>
-                <strong>{inspection.n_points}</strong>
-              </div>
-              <div className="inspect-kv">
-                <span>{t.freqRangeLabel}</span>
-                <strong>{inspection.decades.toFixed(1)} dec</strong>
-              </div>
-              <div className="inspect-kv">
-                <span>{t.noiseLabel}</span>
-                <strong>{noiseText(inspection.noise_level)}</strong>
-              </div>
-              <div className="inspect-kv">
-                <span>{t.inductiveTailLabel}</span>
-                <strong>{inspection.has_inductive_tail ? t.yes : t.no}</strong>
-              </div>
-            </div>
-            {inspection.warnings.length > 0 && (
-              <ul className="inspect-warnings">
-                {inspection.warnings.map((w, i) => (
-                  <li key={i}>{w}</li>
-                ))}
-              </ul>
-            )}
-            <button
-              id="btn-apply-recommended"
-              type="button"
-              className="btn btn-xs btn-block"
-              onClick={onApplyRecommended}
-              disabled={busy}
-            >
-              <Sparkles size={11} />
-              {t.applyRecommended}
-            </button>
           </div>
         )}
       </section>
 
-      {/* Step 2: DRT Solver Params */}
+      {/* Step 2: Solver Params */}
       <section className={`step-section ${hasData ? '' : 'disabled'}`}>
         <div className="step-header">
           <h3 className="step-title">
             <span className={`step-num ${hasDrt ? 'done' : hasData ? 'active' : ''}`}>2</span>
             {t.step2Title}
           </h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {hasDrt && (
+              <button
+                id="btn-check-sensitivity"
+                type="button"
+                className="link-btn"
+                onClick={onCheckSensitivity}
+                disabled={busy}
+              >
+                {t.checkSensitivity}
+              </button>
+            )}
+            <button
+              type="button"
+              className="link-btn muted"
+              onClick={() => setShowAdvanced((s) => !s)}
+            >
+              {t.advancedParams}
+              {showAdvanced ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+            </button>
+          </div>
         </div>
 
-        <div className="field">
-          <label className="field-label" htmlFor="select-cv-type">{t.cvTypeLabel}</label>
+        {solverParams.cv_type === 'custom' ? (
+          <div className="grid-2">
+            <select
+              id="select-cv-type"
+              aria-label={t.cvTypeLabel}
+              className="select mono"
+              value={solverParams.cv_type}
+              onChange={(e) =>
+                onSolverParamsChange({ ...solverParams, cv_type: e.target.value as CvType })
+              }
+            >
+              <optgroup label={t.cvAutoGroup}>
+                <option value="mGCV">mGCV</option>
+                <option value="GCV">GCV</option>
+                <option value="rGCV">rGCV</option>
+                <option value="LC">LC</option>
+                <option value="re-im">re-im</option>
+                <option value="kf">kf</option>
+              </optgroup>
+              <option value="custom">custom</option>
+            </select>
+
+            <input
+              id="input-reg-param"
+              aria-label={t.regParamLabel}
+              type="number"
+              className="input mono"
+              step="any"
+              min="1e-12"
+              placeholder="λ"
+              value={solverParams.reg_param}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                if (!isNaN(v) && v > 0) {
+                  onSolverParamsChange({ ...solverParams, reg_param: v });
+                }
+              }}
+            />
+          </div>
+        ) : (
           <select
             id="select-cv-type"
+            aria-label={t.cvTypeLabel}
             className="select mono"
             value={solverParams.cv_type}
             onChange={(e) =>
@@ -240,49 +286,13 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
               <option value="mGCV">mGCV</option>
               <option value="GCV">GCV</option>
               <option value="rGCV">rGCV</option>
-              <option value="LC">LC (L-curve)</option>
+              <option value="LC">LC</option>
               <option value="re-im">re-im</option>
-              <option value="kf">kf (5-fold)</option>
+              <option value="kf">kf</option>
             </optgroup>
-            <option value="custom">{t.cvManual}</option>
+            <option value="custom">custom (λ)</option>
           </select>
-        </div>
-
-        <div className="field">
-          <label className="field-label" htmlFor="input-reg-param">
-            {t.regParamLabel}
-            {solverParams.cv_type !== 'custom' && (
-              <span className="field-hint">Auto</span>
-            )}
-          </label>
-          <input
-            id="input-reg-param"
-            type="number"
-            className="input mono"
-            step="any"
-            min="1e-12"
-            value={solverParams.reg_param}
-            disabled={solverParams.cv_type !== 'custom'}
-            onChange={(e) => {
-              const v = parseFloat(e.target.value);
-              if (!isNaN(v) && v > 0) {
-                onSolverParamsChange({ ...solverParams, reg_param: v });
-              }
-            }}
-          />
-        </div>
-
-        <button
-          type="button"
-          className="collapse-trigger"
-          onClick={() => setShowAdvanced((s) => !s)}
-        >
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <SlidersHorizontal size={11} />
-            {t.advancedParams}
-          </span>
-          {showAdvanced ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-        </button>
+        )}
 
         {showAdvanced && (
           <div className="advanced-panel">
@@ -389,28 +399,16 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
           </div>
         )}
 
-        <div className="btn-row">
-          <button
-            id="btn-run-drt"
-            type="button"
-            className="btn btn-primary"
-            onClick={onRunDrt}
-            disabled={busy || !hasData}
-          >
-            <Play size={12} />
-            {t.computeDRT}
-          </button>
-          <button
-            id="btn-check-sensitivity"
-            type="button"
-            className="btn"
-            onClick={onCheckSensitivity}
-            disabled={busy || !hasDrt}
-          >
-            <Activity size={12} />
-            {t.checkSensitivity}
-          </button>
-        </div>
+        <button
+          id="btn-run-drt"
+          type="button"
+          className="btn btn-primary btn-block"
+          onClick={onRunDrt}
+          disabled={busy || !hasData}
+        >
+          <Play size={12} />
+          {t.computeDRT}
+        </button>
       </section>
 
       {/* Step 3: Peak Deconvolution */}
@@ -420,6 +418,15 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             <span className={`step-num ${hasPeaks ? 'done' : hasDrt ? 'active' : ''}`}>3</span>
             {t.step3Title}
           </h3>
+          <button
+            id="btn-auto-peaks"
+            type="button"
+            className="link-btn"
+            onClick={onAutoPeaks}
+            disabled={busy || !hasDrt}
+          >
+            {t.autoPeaks}
+          </button>
         </div>
 
         <div className="field">
@@ -431,50 +438,43 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             id="input-peak-centers"
             type="text"
             className="input mono"
-            placeholder="-2.5, -0.2"
+            placeholder="-3.5, -1.2, 0.5"
             value={peakInput}
             onChange={(e) => onPeakInputChange(e.target.value)}
           />
         </div>
 
-        <div className="btn-row">
-          <button
-            id="btn-auto-peaks"
-            type="button"
-            className="btn"
-            onClick={onAutoPeaks}
-            disabled={busy || !hasDrt}
-          >
-            <Wand2 size={12} />
-            {t.autoPeaks}
-          </button>
-          <button
-            id="btn-fit-peaks"
-            type="button"
-            className="btn btn-outline-accent"
-            onClick={onFitPeaks}
-            disabled={busy || !hasDrt}
-          >
-            {t.fitPeaks}
-          </button>
-        </div>
+        <button
+          id="btn-fit-peaks"
+          type="button"
+          className="btn btn-outline-accent btn-block"
+          onClick={onFitPeaks}
+          disabled={busy || !hasDrt}
+        >
+          <BarChart3 size={13} />
+          {t.fitPeaks}
+        </button>
       </section>
 
       {/* Step 4: Experiment Context */}
-      <section className="step-section">
+      <section className="step-section context-section">
         <div className="step-header">
           <h3 className="step-title">
-            <span className="step-num">4</span>
+            <span className={`step-num ${context.cell_type || context.temperature || context.soc ? 'active' : ''}`}>
+              4
+            </span>
             {t.step4Title}
           </h3>
+          <button
+            type="button"
+            className="link-btn muted"
+            onClick={() => setShowMoreContext((v) => !v)}
+          >
+            {t.moreContext}
+            {showMoreContext ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
+          </button>
         </div>
 
-        <input
-          className="input"
-          placeholder={t.cellTypePlaceholder}
-          value={context.cell_type}
-          onChange={(e) => onContextChange({ ...context, cell_type: e.target.value })}
-        />
         <div className="grid-2">
           <input
             className="input"
@@ -489,6 +489,14 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             onChange={(e) => onContextChange({ ...context, soc: e.target.value })}
           />
         </div>
+
+        <input
+          className="input"
+          placeholder={t.cellTypePlaceholder}
+          value={context.cell_type}
+          onChange={(e) => onContextChange({ ...context, cell_type: e.target.value })}
+        />
+
         <div className="grid-2">
           <input
             className="input"
@@ -503,23 +511,27 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             onChange={(e) => onContextChange({ ...context, cycle_stage: e.target.value })}
           />
         </div>
-        <div className="grid-2">
-          <input
-            className="input"
-            placeholder={t.acAmpPlaceholder}
-            value={context.ac_amplitude}
-            onChange={(e) => onContextChange({ ...context, ac_amplitude: e.target.value })}
-          />
-          <input
-            className="input"
-            placeholder={t.dcBiasPlaceholder}
-            value={context.dc_bias}
-            onChange={(e) => onContextChange({ ...context, dc_bias: e.target.value })}
-          />
-        </div>
+
+        {showMoreContext && (
+          <div className="grid-2">
+            <input
+              className="input"
+              placeholder={t.acAmpPlaceholder}
+              value={context.ac_amplitude}
+              onChange={(e) => onContextChange({ ...context, ac_amplitude: e.target.value })}
+            />
+            <input
+              className="input"
+              placeholder={t.dcBiasPlaceholder}
+              value={context.dc_bias}
+              onChange={(e) => onContextChange({ ...context, dc_bias: e.target.value })}
+            />
+          </div>
+        )}
+
         <textarea
           className="textarea"
-          style={{ minHeight: 52 }}
+          style={{ minHeight: 50 }}
           placeholder={t.notesPlaceholder}
           value={context.notes}
           onChange={(e) => onContextChange({ ...context, notes: e.target.value })}

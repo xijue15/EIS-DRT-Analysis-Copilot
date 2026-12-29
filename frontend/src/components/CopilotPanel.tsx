@@ -3,14 +3,13 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
   AlertCircle,
+  ArrowRight,
   Bot,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Loader2,
   Send,
-  Settings,
-  Sparkles,
   Square,
   Trash2,
 } from 'lucide-react';
@@ -31,12 +30,12 @@ interface CopilotPanelProps {
 }
 
 const TOOL_LABELS: Record<string, { zh: string; en: string }> = {
-  inspect_eis_data: { zh: '数据体检诊断', en: 'Inspect EIS Data' },
-  run_drt_analysis: { zh: '求解 DRT 分布', en: 'Run DRT Analysis' },
-  check_lambda_sensitivity: { zh: 'λ 稳定性审计', en: 'λ Sensitivity Audit' },
-  fit_drt_peaks: { zh: '多高斯分峰拟合', en: 'Fit DRT Peaks' },
-  update_experiment_context: { zh: '同步工况信息', en: 'Sync Context' },
-  publish_analysis_report: { zh: '发布机理分析报告', en: 'Publish Report' },
+  inspect_eis_data: { zh: '数据体检', en: 'Inspect EIS' },
+  run_drt_analysis: { zh: '求解 DRT', en: 'Run DRT' },
+  check_lambda_sensitivity: { zh: 'λ 稳定性', en: 'λ Stability' },
+  fit_drt_peaks: { zh: '分峰拟合', en: 'Fit Peaks' },
+  update_experiment_context: { zh: '同步工况', en: 'Sync Context' },
+  publish_analysis_report: { zh: '发布报告', en: 'Publish Report' },
 };
 
 const ToolStepCard: React.FC<{ step: ToolStep; lang: 'zh' | 'en' }> = ({ step, lang }) => {
@@ -67,20 +66,10 @@ const ToolStepCard: React.FC<{ step: ToolStep; lang: 'zh' | 'en' }> = ({ step, l
       {expanded && (
         <div className="tool-card-body">
           {Object.keys(step.arguments || {}).length > 0 && (
-            <div>
-              <div style={{ fontWeight: 600, color: 'var(--text-muted)', marginBottom: 2 }}>
-                Arguments
-              </div>
-              <pre className="tool-pre">{JSON.stringify(step.arguments, null, 2)}</pre>
-            </div>
+            <pre className="tool-pre">{JSON.stringify(step.arguments, null, 2)}</pre>
           )}
           {step.metrics && Object.keys(step.metrics).length > 0 && (
-            <div>
-              <div style={{ fontWeight: 600, color: 'var(--text-muted)', marginBottom: 2 }}>
-                Result
-              </div>
-              <pre className="tool-pre">{JSON.stringify(step.metrics, null, 2)}</pre>
-            </div>
+            <pre className="tool-pre">{JSON.stringify(step.metrics, null, 2)}</pre>
           )}
         </div>
       )}
@@ -115,32 +104,27 @@ export const CopilotPanel: React.FC<CopilotPanelProps> = ({
     onSend(trimmed, 'auto');
   };
 
-  const quickChips = [
+  const starters = [
     {
       id: 'quick-full',
-      label: t.quickFullWorkflow,
+      label: t.starterFullWorkflow,
       primary: true,
+      mode: 'workflow' as const,
       prompt:
         '请执行完整的 EIS-DRT 全流程分析：先体检数据并检查虚部符号与感抗尾，选择最优求解参数运行 DRT，执行 λ/10~10λ 稳定性审计，自动寻峰并迭代优化分峰拟合至高 R²，最后发布带完整证据链的机理分析报告并给出最小化验证实验建议。',
     },
     {
       id: 'quick-select',
-      label: t.quickInspectAndSelect,
-      prompt: '请先对当前 EIS 数据做体检诊断，根据噪声与感抗特征选择最优参数执行 DRT 求解，并解释你的选参依据。',
-    },
-    {
-      id: 'quick-sens',
-      label: t.quickSensitivity,
-      prompt: '请执行 λ 稳定性审计（λ/10, λ, 10λ），告诉我哪些峰是稳定的真实过程、哪些峰可能受正则化伪峰影响。',
-    },
-    {
-      id: 'quick-fit',
-      label: t.quickAutoFit,
-      prompt: '请自动检测 DRT 显著峰并执行多高斯分峰拟合；如果拟合优度不佳或残差明显，请迭代优化峰位再拟合一次。',
+      label: t.starterAutoDrt,
+      primary: false,
+      mode: 'auto' as const,
+      prompt: '请先对当前 EIS 数据做体检诊断，根据噪声与感抗特征选择最优参数执行 DRT 求解，并简要说明选参依据。',
     },
     {
       id: 'quick-report',
-      label: t.quickReport,
+      label: t.starterReport,
+      primary: false,
+      mode: 'auto' as const,
       prompt: '请基于当前工作台的真实计算结果，生成并发布完整的电化学机理分析报告（含证据对照表、不确定性边界与后续验证建议）。',
     },
   ];
@@ -150,17 +134,14 @@ export const CopilotPanel: React.FC<CopilotPanelProps> = ({
       <div className="copilot-header">
         <div className="copilot-title-wrap">
           <div className="copilot-icon">
-            <Bot size={15} />
+            <Bot size={14} />
           </div>
-          <div>
-            <h2>{t.copilotTitle}</h2>
-            <span>{t.copilotSubtitle}</span>
-          </div>
+          <h2>{t.copilotTitle}</h2>
         </div>
         {messages.length > 0 && (
           <button
             type="button"
-            className="btn btn-xs btn-danger-ghost"
+            className="link-btn muted"
             onClick={onClear}
             disabled={streaming}
             title={t.clearChatBtn}
@@ -171,44 +152,33 @@ export const CopilotPanel: React.FC<CopilotPanelProps> = ({
         )}
       </div>
 
-      <div className="quick-actions">
-        {quickChips.map((chip) => (
-          <button
-            key={chip.id}
-            id={chip.id}
-            type="button"
-            className={`chip-btn ${chip.primary ? 'primary' : ''}`}
-            disabled={streaming || !hasData || !llmReady}
-            onClick={() => onSend(chip.prompt, chip.primary ? 'workflow' : 'auto')}
-          >
-            {chip.primary && <Sparkles size={11} />}
-            {chip.label}
-          </button>
-        ))}
-      </div>
-
-      {!llmReady && (
-        <div className="copilot-banner">
-          <span>{t.copilotNoLlmBanner}</span>
-          <button
-            type="button"
-            className="btn btn-xs btn-primary"
-            onClick={onOpenSettings}
-          >
-            <Settings size={11} />
-            {t.openSettings}
-          </button>
-        </div>
-      )}
-
       <div className="copilot-feed">
         {messages.length === 0 ? (
           <div className="copilot-empty">
-            <div className="copilot-icon" style={{ width: 42, height: 42, borderRadius: 12 }}>
-              <Sparkles size={20} />
+            <div className="copilot-starters">
+              {starters.map((item) => (
+                <button
+                  key={item.id}
+                  id={item.id}
+                  type="button"
+                  className={`starter-btn ${item.primary ? 'primary' : ''}`}
+                  disabled={streaming || !hasData || !llmReady}
+                  onClick={() => onSend(item.prompt, item.mode)}
+                >
+                  <span>{item.label}</span>
+                  <ArrowRight size={13} />
+                </button>
+              ))}
             </div>
-            <h3>{t.copilotEmptyTitle}</h3>
-            <p>{t.copilotEmptyDesc}</p>
+            {!llmReady && (
+              <button
+                type="button"
+                className="copilot-setup-link"
+                onClick={onOpenSettings}
+              >
+                {t.setupLlmLink}
+              </button>
+            )}
           </div>
         ) : (
           messages.map((msg) => (
@@ -243,13 +213,13 @@ export const CopilotPanel: React.FC<CopilotPanelProps> = ({
                       className="assistant-markdown"
                       style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text-muted)' }}
                     >
-                      <Loader2 size={14} className="spin" />
-                      <span>Thinking...</span>
+                      <Loader2 size={13} className="spin" />
+                      <span>...</span>
                     </div>
                   )}
 
                   {msg.error && (
-                    <div className="error-banner" style={{ padding: '7px 10px', fontSize: 11.5 }}>
+                    <div className="error-banner" style={{ margin: 0, padding: '7px 10px', fontSize: 11.5 }}>
                       <span>{msg.error}</span>
                     </div>
                   )}
@@ -262,38 +232,41 @@ export const CopilotPanel: React.FC<CopilotPanelProps> = ({
       </div>
 
       <form className="copilot-composer" onSubmit={handleSubmit}>
-        <textarea
-          id="copilot-input"
-          className="textarea"
-          style={{ minHeight: 62, maxHeight: 150, fontSize: 12.5 }}
-          placeholder={t.copilotPlaceholder}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              handleSubmit();
-            }
-          }}
-        />
-        <div className="composer-actions">
-          <span style={{ fontSize: 10.5, color: 'var(--text-subtle)' }}>
-            {lang === 'zh' ? 'Enter ↵ · Shift+Enter 换行' : 'Enter ↵ · Shift+Enter newline'}
-          </span>
+        <div className="composer-box">
+          <textarea
+            id="copilot-input"
+            className="composer-input"
+            rows={2}
+            placeholder={t.copilotPlaceholder}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSubmit();
+              }
+            }}
+          />
           {streaming ? (
-            <button type="button" className="btn btn-sm btn-danger-ghost" onClick={onStop}>
-              <Square size={11} />
-              {t.stopBtn}
+            <button
+              type="button"
+              className="composer-send-btn stop"
+              onClick={onStop}
+              aria-label={t.stopBtn}
+              title={t.stopBtn}
+            >
+              <Square size={12} />
             </button>
           ) : (
             <button
               id="btn-copilot-send"
               type="submit"
-              className="btn btn-sm btn-primary"
+              className="composer-send-btn"
               disabled={!input.trim() || !llmReady}
+              aria-label={t.sendBtn}
+              title={t.sendBtn}
             >
-              <Send size={12} />
-              {t.sendBtn}
+              <Send size={13} />
             </button>
           )}
         </div>

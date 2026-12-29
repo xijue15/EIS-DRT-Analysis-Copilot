@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  BarChart3,
-  Bot,
-  FileText,
-  RotateCcw,
-  Settings,
-} from 'lucide-react';
+import { BarChart3, Bot, Settings } from 'lucide-react';
 import { Translations } from '../i18n/translations';
 import { Language, LLMConfig, ServerLLMStatus, ViewMode } from '../types';
 
@@ -43,11 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   onReset,
 }) => {
   const hasCustom = Boolean(llmConfig?.base_url && llmConfig?.model);
-  const llmChipClass = hasCustom
-    ? 'ok'
-    : serverLlm.configured
-    ? 'ok'
-    : 'warn';
+  const llmUnset = !hasCustom && !serverLlm.configured;
   const llmLabel = hasCustom
     ? llmConfig!.model
     : serverLlm.configured
@@ -66,16 +56,15 @@ export const Header: React.FC<HeaderProps> = ({
           </h1>
         </div>
 
-        <div className="segmented" role="tablist" aria-label="Workspace view">
+        <nav className="header-tabs" role="tablist" aria-label="Workspace view">
           <button
             id="tab-workbench"
             type="button"
             role="tab"
             aria-selected={viewMode === 'workbench'}
-            className={`segmented-btn ${viewMode === 'workbench' ? 'active' : ''}`}
+            className={`header-tab ${viewMode === 'workbench' ? 'active' : ''}`}
             onClick={() => onViewModeChange('workbench')}
           >
-            <BarChart3 size={13} />
             {t.workbenchTab}
           </button>
           <button
@@ -83,47 +72,17 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             role="tab"
             aria-selected={viewMode === 'report'}
-            className={`segmented-btn ${viewMode === 'report' ? 'active' : ''}`}
+            className={`header-tab ${viewMode === 'report' ? 'active' : ''}`}
             onClick={() => onViewModeChange('report')}
           >
-            <FileText size={13} />
             {t.reportTab}
-            {hasReport && <span className="mini-badge">{t.reportReady}</span>}
+            {hasReport && <span className="tab-ready-dot" title={t.reportReady} />}
           </button>
-        </div>
+        </nav>
       </div>
 
       <div className="header-right">
-        <span
-          className={`status-chip ${backendOnline ? 'ok' : 'err'}`}
-          title={backendOnline ? t.backendOnline : t.backendOffline}
-        >
-          <span className="status-dot" />
-          {backendOnline ? t.backendOnline : t.backendOffline}
-        </span>
-
-        <button
-          id="btn-llm-settings"
-          type="button"
-          className={`btn btn-sm ${llmChipClass === 'warn' ? 'btn-outline-accent' : ''}`}
-          onClick={onOpenLlmModal}
-          title={t.llmModalTitle}
-        >
-          <Settings size={13} />
-          <span className="mono" style={{ maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {llmLabel}
-          </span>
-        </button>
-
         <div className="segmented" role="group" aria-label="Language">
-          <button
-            id="btn-lang-zh"
-            type="button"
-            className={`segmented-btn ${lang === 'zh' ? 'active' : ''}`}
-            onClick={() => onLangChange('zh')}
-          >
-            中
-          </button>
           <button
             id="btn-lang-en"
             type="button"
@@ -132,12 +91,31 @@ export const Header: React.FC<HeaderProps> = ({
           >
             EN
           </button>
+          <button
+            id="btn-lang-zh"
+            type="button"
+            className={`segmented-btn ${lang === 'zh' ? 'active' : ''}`}
+            onClick={() => onLangChange('zh')}
+          >
+            中
+          </button>
         </div>
+
+        <button
+          id="btn-llm-settings"
+          type="button"
+          className={`llm-trigger ${llmUnset ? 'unset' : ''}`}
+          onClick={onOpenLlmModal}
+          title={t.llmModalTitle}
+        >
+          <Settings size={13} />
+          <span className="llm-trigger-label mono">{llmLabel}</span>
+        </button>
 
         <button
           id="btn-toggle-copilot"
           type="button"
-          className={`btn btn-sm ${copilotOpen ? 'btn-dark' : ''}`}
+          className={`btn btn-sm ${copilotOpen ? 'btn-soft-accent' : ''}`}
           onClick={onToggleCopilot}
         >
           <Bot size={13} />
@@ -148,14 +126,23 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             id="btn-reset-session"
             type="button"
-            className="btn btn-sm btn-danger-ghost"
+            className="btn btn-sm"
             onClick={onReset}
             title={t.resetBtn}
           >
-            <RotateCcw size={13} />
             {t.resetBtn}
           </button>
         )}
+
+        <span className="header-divider" aria-hidden="true" />
+
+        <span
+          className={`system-status ${backendOnline ? '' : 'err'}`}
+          title={backendOnline ? t.backendOnline : t.backendOffline}
+        >
+          <span className="system-status-dot" />
+          {backendOnline ? t.backendOnline : t.backendOffline}
+        </span>
       </div>
     </header>
   );

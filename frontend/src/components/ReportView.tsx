@@ -162,18 +162,17 @@ export const ReportView: React.FC<ReportViewProps> = ({
     return (
       <div className="empty-state">
         <div className="empty-icon">
-          <FileText size={26} />
+          <FileText size={24} />
         </div>
         <h2>{t.reportEmptyTitle}</h2>
-        <p>{t.reportEmptyDesc}</p>
         <button
           type="button"
           className="btn btn-primary"
-          style={{ marginTop: 8 }}
+          style={{ marginTop: 4 }}
           disabled={!hasData || !llmReady}
           onClick={onGenerateReport}
         >
-          <Sparkles size={14} />
+          <Sparkles size={13} />
           {t.generateReportNow}
         </button>
       </div>
@@ -181,26 +180,27 @@ export const ReportView: React.FC<ReportViewProps> = ({
   }
 
   return (
-    <div className="report-shell">
-      <div className="report-toolbar">
-        <span className="report-toolbar-meta mono">
-          Updated: {new Date(report.updated_at).toLocaleString()}
-        </span>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-sm" onClick={exportMarkdown}>
-            <Download size={13} />
-            {t.exportMd}
-          </button>
-          <button type="button" className="btn btn-sm btn-outline-accent" onClick={exportHtml}>
-            <Download size={13} />
-            {t.exportHtml}
-          </button>
-          <button type="button" className="btn btn-sm btn-dark" onClick={() => window.print()}>
-            <Printer size={13} />
-            {t.printPdf}
-          </button>
+    <div className="report-wrap">
+      <div className="report-shell">
+        <div className="report-toolbar">
+          <span className="report-toolbar-meta mono">
+            Updated: {new Date(report.updated_at).toLocaleString()}
+          </span>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-sm" onClick={exportMarkdown}>
+              <Download size={13} />
+              {t.exportMd}
+            </button>
+            <button type="button" className="btn btn-sm btn-soft-accent" onClick={exportHtml}>
+              <Download size={13} />
+              {t.exportHtml}
+            </button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => window.print()}>
+              <Printer size={13} />
+              {t.printPdf}
+            </button>
+          </div>
         </div>
-      </div>
 
       <article className="report-article" ref={articleRef}>
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{report.markdown}</ReactMarkdown>
@@ -266,6 +266,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           )}
         </section>
       )}
+      </div>
     </div>
   );
 };
