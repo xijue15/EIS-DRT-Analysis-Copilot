@@ -13,8 +13,7 @@ RUN PIP_REQUIRE_HASHES=0 python -m pip install --no-cache-dir --retries 10 --tim
     || PIP_REQUIRE_HASHES=0 python -m pip install --no-cache-dir --retries 10 --timeout 120 --index-url https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
 
 COPY backend.py ./backend.py
-
-RUN mkdir -p /app/uploads
+COPY server ./server
 
 EXPOSE 4999
 

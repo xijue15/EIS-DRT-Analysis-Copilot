@@ -7,9 +7,12 @@ services:
         PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
     container_name: drt-backend
     environment:
+      # Optional server-side default LLM configuration.
+      # Users can also configure any OpenAI-compatible model directly in the web UI.
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:8080}
     expose:
       - "4999"
     healthcheck:

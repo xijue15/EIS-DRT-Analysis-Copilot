@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+uploads/
+user_log.txt
+frontend/node_modules/
+frontend/dist/
+.pytest_cache/
+*.log
